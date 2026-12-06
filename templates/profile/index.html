@@ -1,0 +1,353 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль {{ profile_user.display_name }} ({{ profile_user.handle }}) — Александрия{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" 
+     x-data="{ 
+         activeTab: (new URLSearchParams(window.location.search).get('tab') === 'bookmarks') ? 'bookmarks' : (window.location.hash.replace('#', '') || 'lectures'),
+         init() {
+             window.addEventListener('popstate', () => {
+                 const tab = new URLSearchParams(window.location.search).get('tab');
+                 if (tab) this.activeTab = tab;
+             });
+             window.addEventListener('tab-change', (e) => {
+                 if (e.detail) this.setTab(e.detail);
+             });
+         },
+         setTab(tab) {
+             this.activeTab = tab;
+             const url = new URL(window.location);
+             if (tab === 'lectures') {
+                 url.searchParams.delete('tab');
+             } else {
+                 url.searchParams.set('tab', tab);
+             }
+             window.history.replaceState({}, '', url);
+         }
+     }">
+
+    <!-- Profile Header Card (Linear/Vercel High-Craft Style) -->
+    <div class="relative overflow-hidden bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm bg-dot-pattern">
+        
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            
+            <!-- Avatar & User Info -->
+            <div class="flex items-start sm:items-center space-x-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-slate-800 to-indigo-950 text-white flex items-center justify-center text-xl font-mono font-bold shadow-sm ring-4 ring-slate-100 shrink-0">
+                    {{ profile_user.display_name|slice:":2"|upper }}
+                </div>
+                <div>
+                    <!-- Display Name (Логин) -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                            {{ profile_user.display_name }}
+                        </h1>
+                        <span class="text-xs px-2.5 py-0.5 rounded-lg font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                            {{ profile_user.rank_display }}
+                        </span>
+                    </div>
+
+                    <!-- @username strictly under display name -->
+                    <div class="text-xs sm:text-sm font-mono text-indigo-600 font-semibold tracking-tight mt-0.5">
+                        {{ profile_user.handle }}
+                    </div>
+
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        В сообществе с {{ profile_user.date_joined|date:"d.m.Y" }}
+                    </p>
+
+                    <!-- Badges Row -->
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold font-mono">
+                            <span class="text-indigo-600 font-bold">RP:</span>
+                            <span class="tabular-nums">{{ profile_user.reputation_points }}</span>
+                        </span>
+
+                        {% if profile_user.streak_count > 0 %}
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 text-xs font-bold font-mono">
+                            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>Серия: {{ profile_user.streak_count }} дн.</span>
+                        </span>
+                        {% endif %}
+
+                        {% if profile_user.has_unlocked_access %}
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/60 text-xs font-bold">
+                            <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <polyline points="20 6 9 17 4 12" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span>Доступ к базе открыт</span>
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/60 text-xs font-bold">
+                            <svg class="w-3.5 h-3.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke-width="2"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke-width="2"/>
+                            </svg>
+                            <span>Доступ закрыт (добавьте 1 лекцию)</span>
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:items-end gap-2.5 shrink-0">
+                {% if profile_user.reputation_points >= 500 or profile_user.rank_title in 'legend master' or profile_user.is_admin_role %}
+                <a href="{% url 'certificate' %}" 
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-sm hover:bg-indigo-700 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                    </svg>
+                    <span>Именной сертификат</span>
+                </a>
+                {% endif %}
+
+                {% if is_own_profile %}
+                <a href="{% url 'upload_lecture' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition shadow-sm">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="12" y1="5" x2="12" y2="19" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="5" y1="12" x2="19" y2="12" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <span>Добавить лекцию</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Progress Bar & Social Impact -->
+        <div class="mt-6 pt-5 border-t border-slate-100 space-y-2">
+            <div>
+                <div class="flex justify-between items-center text-xs font-semibold text-slate-700 mb-1.5">
+                    <span>
+                        {% if profile_user.next_rank_rp %}
+                            До ранга «{{ profile_user.next_rank_display }}» осталось <strong class="text-indigo-600 font-extrabold font-mono">{{ profile_user.rp_to_next_rank }}</strong> баллов
+                            <span class="text-slate-400 font-normal">({{ profile_user.next_rank_reward_hint }})</span>
+                        {% else %}
+                            Достигнут высший статус «Магистр Знаний»
+                        {% endif %}
+                    </span>
+                    <span class="font-mono font-bold text-slate-900 tabular-nums">{{ profile_user.rank_progress_percent }}%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+                    <div class="bg-indigo-600 h-1 rounded-full transition-all duration-700"
+                         style="width: {{ profile_user.rank_progress_percent }}%"></div>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-500">
+                {% if profile_user.social_impact_count > 0 %}
+                Конспекты автора помогли студентам университета уже <strong class="text-slate-800 font-bold font-mono">{{ profile_user.social_impact_count }}</strong> раз.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200/80 pb-px text-xs font-bold overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
+        <button type="button" @click="setTab('lectures')"
+                class="px-3.5 py-2.5 border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                :class="activeTab === 'lectures' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <span>Лекции (<span class="font-mono">{{ my_lectures.count }}</span>)</span>
+        </button>
+
+        {% if is_own_profile %}
+        <button type="button" @click="setTab('bookmarks')"
+                class="px-3.5 py-2.5 border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                :class="activeTab === 'bookmarks' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+            </svg>
+            <span>Закладки (<span class="font-mono">{{ bookmarks|length }}</span>)</span>
+        </button>
+
+        <!-- RP History TAB (Only visible to profile owner!) -->
+        <button type="button" @click="setTab('rp')"
+                class="px-3.5 py-2.5 border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                :class="activeTab === 'rp' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>История баллов</span>
+        </button>
+        {% endif %}
+
+        <button type="button" @click="setTab('badges')"
+                class="px-3.5 py-2.5 border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                :class="activeTab === 'badges' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="8" r="7" stroke-width="1.8"/>
+                <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Награды (<span class="font-mono">{{ badges.count }}</span>)</span>
+        </button>
+    </div>
+
+    <!-- TAB 1: LECTURES -->
+    <div x-show="activeTab === 'lectures'" x-cloak class="space-y-4">
+        {% if my_lectures %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for lecture in my_lectures %}
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:border-slate-300 card-interactive">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100 truncate max-w-[200px]">
+                            {{ lecture.subject.name }}
+                        </span>
+                        
+                        <!-- Status Badge -->
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0
+                            {% if lecture.status == 'PUBLISHED' %}bg-emerald-50 text-emerald-700 border border-emerald-200/60
+                            {% elif lecture.status == 'PENDING' %}bg-amber-50 text-amber-700 border border-amber-200/60
+                            {% elif lecture.status == 'REVISION' %}bg-blue-50 text-blue-700 border border-blue-200/60
+                            {% else %}bg-rose-50 text-rose-700 border border-rose-200/60{% endif %}">
+                            {{ lecture.get_status_display }}
+                        </span>
+                    </div>
+
+                    <h3 class="font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                        {% if lecture.status == 'PUBLISHED' %}
+                        <a href="{% url 'lecture_detail' lecture.id %}" class="hover:text-indigo-600 transition">
+                            {{ lecture.topic }}
+                        </a>
+                        {% else %}
+                        {{ lecture.topic }}
+                        {% endif %}
+                    </h3>
+
+                    {% if lecture.moderator_comment %}
+                    <div class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                        <strong class="text-slate-800">Комментарий модератора:</strong> {{ lecture.moderator_comment }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                    <span class="font-mono text-[11px]">{{ lecture.created_at|date:"d.m.Y" }}</span>
+                    <div class="flex items-center space-x-3 text-[11px] text-slate-600 font-semibold font-mono">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke-width="1.8"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21" stroke-width="1.8"/></svg>
+                            <span class="tabular-nums">{{ lecture.photos.count }}</span>
+                        </span>
+                        <span class="flex items-center gap-1 text-amber-600">
+                            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span class="tabular-nums">{{ lecture.upvotes_count }}</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-12 text-center bg-white rounded-3xl border border-slate-200/90 shadow-sm">
+            <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <p class="text-xs text-slate-400">У пользователя пока нет загруженных лекций.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 2: BOOKMARKS (Only visible to owner) -->
+    {% if is_own_profile %}
+    <div x-show="activeTab === 'bookmarks'" x-cloak class="space-y-4">
+        {% if bookmarks %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for b in bookmarks %}
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:border-slate-300 card-interactive">
+                <div>
+                    <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100 truncate max-w-[200px]">
+                        {{ b.lecture.subject.name }}
+                    </span>
+                    <h3 class="font-bold text-base text-slate-900 mt-2.5 leading-snug line-clamp-2">
+                        <a href="{% url 'lecture_detail' b.lecture.id %}" class="hover:text-indigo-600 transition">
+                            {{ b.lecture.topic }}
+                        </a>
+                    </h3>
+                    
+                    <!-- Clickable Author Block -->
+                    <a href="{% url 'profile' b.lecture.author.id %}" class="mt-2 inline-flex items-center gap-2 group/author p-1 -m-1 rounded-xl hover:bg-slate-50 transition">
+                        <div class="w-6 h-6 rounded-lg bg-slate-800 text-white flex items-center justify-center text-[10px] font-mono font-bold">
+                            {{ b.lecture.author.display_name|slice:":2"|upper }}
+                        </div>
+                        <span class="text-xs text-slate-600 group-hover/author:text-indigo-600 transition font-medium">{{ b.lecture.author.display_name }}</span>
+                    </a>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-amber-600 font-bold font-mono flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+                        <span class="tabular-nums">{{ b.lecture.upvotes_count }} полезно</span>
+                    </span>
+                    <a href="{% url 'lecture_detail' b.lecture.id %}" class="text-indigo-600 font-bold hover:underline flex items-center gap-1">
+                        <span>Читать лекцию</span>
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-12 text-center bg-white rounded-3xl border border-slate-200/90 shadow-sm">
+            <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+            <p class="text-xs text-slate-400">В закладках пусто. Сохраняйте полезные конспекты во время учёбы.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 3: RP HISTORY (Only visible to owner) -->
+    <div x-show="activeTab === 'rp'" x-cloak class="space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            {% if rp_history %}
+            <div class="divide-y divide-slate-100 text-xs">
+                {% for log in rp_history %}
+                <div class="p-4 sm:px-6 flex items-center justify-between hover:bg-slate-50 transition">
+                    <div>
+                        <p class="font-bold text-slate-900">{{ log.reason }}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5 font-mono">{{ log.created_at|date:"d.m.Y H:i" }}</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl text-xs font-bold shrink-0 font-mono tabular-nums
+                        {% if log.points_change > 0 %}bg-emerald-50 text-emerald-700 border border-emerald-200/60
+                        {% elif log.points_change < 0 %}bg-rose-50 text-rose-700 border border-rose-200/60
+                        {% else %}bg-slate-100 text-slate-700{% endif %}">
+                        {% if log.points_change > 0 %}+{% endif %}{{ log.points_change }} RP
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-10 text-center text-slate-400 text-xs">
+                История баллов пока пуста.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- TAB 4: BADGES -->
+    <div x-show="activeTab === 'badges'" x-cloak class="space-y-4">
+        {% if badges %}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {% for ub in badges %}
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm text-center">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-2 text-base font-bold font-mono">
+                    {{ ub.badge.icon }}
+                </div>
+                <h4 class="font-bold text-xs text-slate-900">{{ ub.badge.name }}</h4>
+                <p class="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-2">{{ ub.badge.description }}</p>
+                <span class="mt-2 block text-[9px] text-indigo-600 font-mono font-bold uppercase tracking-wider">{{ ub.awarded_at|date:"d.m.Y" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-10 text-center bg-white rounded-3xl border border-slate-200/90 text-slate-400 text-xs shadow-sm">
+            Награды открываются по мере вклада в академическую базу.
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

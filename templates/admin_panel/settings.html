@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройки платформы — Панель управления{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    
+    <!-- Header -->
+    <div class="sm:flex sm:items-center sm:justify-between border-b border-slate-200/80 pb-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs text-slate-500 mb-1">
+                <a href="{% url 'admin_dashboard' %}" class="hover:text-blue-600">Панель управления</a>
+                <span>/</span>
+                <span class="text-slate-800 font-medium">Настройки</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                Настройки доступа к материалам
+            </h1>
+        </div>
+    </div>
+
+    <!-- Mode Selector Card -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-5 sm:p-7 shadow-sm space-y-5">
+        <div>
+            <h2 class="text-sm font-semibold text-slate-900">
+                Режим открытия доступа к лекциям
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+                Определяет, когда новому пользователю открывается доступ к каталогу лекций после загрузки первого материала.
+            </p>
+        </div>
+
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+
+            <div class="space-y-3">
+                
+                <!-- Option 1: on_approve -->
+                <label class="flex items-start p-3.5 rounded-xl border cursor-pointer transition
+                    {% if current_mode == 'on_approve' %}border-blue-500 bg-blue-50/30 ring-1 ring-blue-500/20{% else %}border-slate-200 hover:bg-slate-50{% endif %}">
+                    <input type="radio" name="access_mode" value="on_approve" class="mt-0.5 text-blue-600 focus:ring-blue-500"
+                           {% if current_mode == 'on_approve' %}checked{% endif %}>
+                    <div class="ml-3">
+                        <span class="block text-xs font-semibold text-slate-900">
+                            После проверки модератором (Рекомендуется)
+                        </span>
+                        <span class="block text-xs text-slate-500 mt-0.5 leading-relaxed">
+                            Доступ к каталогу открывается только после того, как модератор одобрит качество загруженного конспекта.
+                        </span>
+                    </div>
+                </label>
+
+                <!-- Option 2: on_submit -->
+                <label class="flex items-start p-3.5 rounded-xl border cursor-pointer transition
+                    {% if current_mode == 'on_submit' %}border-blue-500 bg-blue-50/30 ring-1 ring-blue-500/20{% else %}border-slate-200 hover:bg-slate-50{% endif %}">
+                    <input type="radio" name="access_mode" value="on_submit" class="mt-0.5 text-blue-600 focus:ring-blue-500"
+                           {% if current_mode == 'on_submit' %}checked{% endif %}>
+                    <div class="ml-3">
+                        <span class="block text-xs font-semibold text-slate-900">
+                            Сразу при отправке на проверку
+                        </span>
+                        <span class="block text-xs text-slate-500 mt-0.5 leading-relaxed">
+                            Студент сразу получает доступ к просмотру всех лекций. Если конспект будет отклонен при модерации, доступ закрывается обратно.
+                        </span>
+                    </div>
+                </label>
+
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" 
+                        class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs shadow-sm transition">
+                    Сохранить настройки
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
