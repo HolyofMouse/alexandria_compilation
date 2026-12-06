@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Управление предметами — Панель управления{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6" x-data="{ addSubjectModal: false }">
+    
+    <!-- Header -->
+    <div class="sm:flex sm:items-center sm:justify-between border-b border-slate-200/80 pb-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs text-slate-500 mb-1">
+                <a href="{% url 'admin_dashboard' %}" class="hover:text-indigo-600">Панель управления</a>
+                <span>/</span>
+                <span class="text-slate-800 font-medium">Предметы и разделы</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight flex items-center">
+                📚 Предметы и разделы
+                <span class="ml-2.5 text-xs font-semibold px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-md">
+                    {{ subjects.count }} дисциплин
+                </span>
+            </h1>
+        </div>
+
+        <div class="mt-4 sm:mt-0">
+            <button type="button" @click="addSubjectModal = true"
+                    class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-indigo-500/20">
+                + Добавить новый предмет
+            </button>
+        </div>
+    </div>
+
+    <!-- Subjects List Table -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
+                    <tr>
+                        <th class="py-3 px-4">Предмет / Раздел</th>
+                        <th class="py-3 px-4">Семестр</th>
+                        <th class="py-3 px-4">Преподаватель</th>
+                        <th class="py-3 px-4">Лекций в базе</th>
+                        <th class="py-3 px-4">Горячие темы</th>
+                        <th class="py-3 px-4">Slug</th>
+                        <th class="py-3 px-4 text-right">Действия</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for subj in subjects %}
+                    <tr class="hover:bg-slate-50/50 transition">
+                        <td class="py-3.5 px-4 font-bold text-slate-900">
+                            {{ subj.name }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                                {{ subj.semester }} семестр
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 font-medium">
+                            {{ subj.lecturer_name|default:"—" }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold {% if subj.lectures_count > 0 %}bg-indigo-50 text-indigo-700 border border-indigo-100{% else %}bg-slate-100 text-slate-400{% endif %}">
+                                {{ subj.lectures_count }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            {% if subj.bounties_count > 0 %}
+                            <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                🔥 {{ subj.bounties_count }}
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-[11px] text-slate-400">
+                            {{ subj.slug }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            {% if subj.lectures_count == 0 %}
+                            <form method="POST" action="{% url 'delete_subject' subj.id %}" onsubmit="return confirm('Удалить предмет «{{ subj.name }}»?');" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold hover:underline">
+                                    Удалить
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-slate-300 text-[11px]" title="Нельзя удалить, есть прикрепленные лекции">В архиве</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">
+                            Предметы еще не созданы.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Create Subject Modal -->
+    <div x-show="addSubjectModal" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+         @click.outside="addSubjectModal = false">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900">
+                    Добавить новый предмет
+                </h3>
+                <button @click="addSubjectModal = false" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+            </div>
+
+            <form method="POST" action="{% url 'create_subject' %}" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Название предмета / дисциплины <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" name="name" required placeholder="Например: Операционные системы"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                            Семестр <span class="text-rose-500">*</span>
+                        </label>
+                        <select name="semester" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            {% for s in "12345678"|make_list %}
+                            <option value="{{ s }}">{{ s }} семестр</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                            Преподаватель
+                        </label>
+                        <input type="text" name="lecturer_name" placeholder="ФИО лектора"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-2">
+                    <button type="button" @click="addSubjectModal = false"
+                            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
+                        Отмена
+                    </button>
+                    <button type="submit"
+                            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-indigo-500/20">
+                        Создать предмет
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

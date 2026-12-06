@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Восстановление доступа — Александрия{% endblock %}
+
+{% block content %}
+<div class="min-h-[75vh] flex flex-col justify-center py-12 px-4 sm:px-6 relative">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
+        <!-- Shield Icon Badge -->
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-800 to-indigo-900 text-white flex items-center justify-center mx-auto mb-4 shadow-md shadow-indigo-500/10 border border-slate-700/50">
+            <svg class="w-7 h-7 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Восстановление доступа
+        </h2>
+        <p class="mt-1.5 text-xs sm:text-sm text-slate-500">
+            Сброс пароля по резервному коду восстановления
+        </p>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div class="bg-white py-8 px-6 sm:px-8 rounded-3xl border border-slate-200/90 shadow-sm relative overflow-hidden bg-dot-pattern">
+            
+            {% if errors %}
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold space-y-1 mb-5">
+                {% for err in errors %}
+                <div class="flex items-start gap-2">
+                    <svg class="w-3.5 h-3.5 text-rose-600 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="12" cy="12" r="10" stroke-width="2"/>
+                        <line x1="12" y1="8" x2="12" y2="12" stroke-width="2"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16" stroke-width="2.5"/>
+                    </svg>
+                    <span>{{ err }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form class="space-y-4" method="POST" action="{% url 'password_recover' %}"
+                  x-data="{ code: '{{ recovery_code|default:'' }}' }">
+                {% csrf_token %}
+
+                <!-- 1. Username or Display Name -->
+                <div>
+                    <label for="identifier" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>Логин или @юзернейм</span>
+                        <span class="text-[10px] text-slate-400 font-normal">Пример: @averkhov</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <span class="font-mono font-bold text-xs text-indigo-500">@</span>
+                        </div>
+                        <input id="identifier" name="identifier" type="text" required 
+                               value="{{ identifier|default:'' }}"
+                               class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-xs font-medium transition shadow-xs"
+                               placeholder="@averkhov или Логин">
+                    </div>
+                </div>
+
+                <!-- 2. Recovery Code -->
+                <div>
+                    <label for="recovery_code" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>Резервный код восстановления</span>
+                        <span class="text-indigo-600 font-mono text-[10px] font-bold">ALEX-XXXX-XXXX-XXXX</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                            </svg>
+                        </div>
+                        <input id="recovery_code" name="recovery_code" type="text" required 
+                               x-model="code"
+                               @input="code = code.toUpperCase()"
+                               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-indigo-200/90 bg-indigo-50/20 text-indigo-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs uppercase tracking-wider transition shadow-xs"
+                               placeholder="ALEX-XXXX-XXXX-XXXX"
+                               value="{{ recovery_code|default:'' }}">
+                    </div>
+                    <p class="mt-1 text-[11px] text-slate-400">
+                        Код, выданный при регистрации аккаунта
+                    </p>
+                </div>
+
+                <!-- 3. New Password -->
+                <div>
+                    <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Новый пароль (мин. 6 символов)
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke-width="1.8"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke-width="1.8"/>
+                            </svg>
+                        </div>
+                        <input id="password" name="password" type="password" required 
+                               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-xs font-medium transition shadow-xs"
+                               placeholder="••••••••••••">
+                    </div>
+                </div>
+
+                <!-- 4. Confirm New Password -->
+                <div>
+                    <label for="password2" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Повторите новый пароль
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <input id="password2" name="password2" type="password" required 
+                               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-xs font-medium transition shadow-xs"
+                               placeholder="••••••••••••">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" 
+                            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-all duration-200 flex items-center justify-center gap-2 hover:shadow-indigo-500/20 hover:shadow-md cursor-pointer">
+                        <span>Сбросить пароль</span>
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+
+            <div class="border-t border-slate-100 pt-4 text-center mt-5">
+                <p class="text-xs text-slate-500">
+                    Вспомнили пароль? 
+                    <a href="{% url 'login' %}" class="font-bold text-indigo-600 hover:text-indigo-800 transition underline underline-offset-2">
+                        Вернуться ко входу
+                    </a>
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
